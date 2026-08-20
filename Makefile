@@ -32,7 +32,8 @@ SOURCES		:=	src \
 				src/wiiu \
 				libgamestream \
 				third_party/moonlight-common-c/src \
-				third_party/moonlight-common-c/reedsolomon \
+				third_party/moonlight-common-c/nanors \
+				third_party/moonlight-common-c/nanors/deps/obl \
 				third_party/moonlight-common-c/enet \
 				third_party/h264bitstream \
 				third_party/libuuid \
@@ -41,7 +42,9 @@ DATA		:=	data
 INCLUDES	:=	src/wiiu \
 				libgamestream \
 				third_party/moonlight-common-c/src \
-				third_party/moonlight-common-c/reedsolomon \
+				third_party/moonlight-common-c/nanors \
+				third_party/moonlight-common-c/nanors/deps \
+				third_party/moonlight-common-c/nanors/deps/obl \
 				third_party/moonlight-common-c/enet/include \
 				third_party/h264bitstream \
 				third_party/libuuid \

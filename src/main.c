@@ -148,7 +148,11 @@ int main(int argc, char* argv[]) {
   CONFIGURATION config;
   config_parse(argc, argv, &config);
 
-  // TODO
+  // The Wii U's H.264 decoder is limited to level 4.2 (1080p30 max),
+  // so accept the server's best supported mode rather than demanding
+  // an exact match (unsupported=true). SOPS (Optimal Playable Settings)
+  // is a GFE-era feature that Sunshine doesn't support, so disable it
+  // (sops=false).
   config.unsupported = true;
   config.sops = false;
 

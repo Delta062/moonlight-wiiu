@@ -329,8 +329,20 @@ bool config_file_parse(char* filename, PCONFIGURATION config) {
   char *key = NULL, *value = NULL;
     if (sscanf(line, "%ms = %m[^\n]", &key, &value) == 2) {
 #else
+    // The Wii U's libc doesn't support the %m (strdup) scanf extension, so
+    // use a fixed-size key buffer. The value buffer is allocated above.
+    // Note: %1023s stops at whitespace, so keys containing spaces would be
+    // truncated - none of the known config keys do. The value scan set
+    // excludes the newline so trailing newlines are not captured.
     char key[1024];
-    if (sscanf(line, "%1023s = %4095s[^\n]", key, value) == 2) {
+    if (sscanf(line, "%1023s = %4095[^(\n)]", key, value) == 2) {
+      // Strip trailing whitespace (spaces/tabs) from the value
+      size_t vlen = strlen(value);
+      while (vlen > 0 && (value[vlen - 1] == ' ' || value[vlen - 1] == '\t'))
+        value[--vlen] = '\0';
+    } else {
+      continue;
+    }
 #endif
       if (strcmp(key, "address") == 0) {
         config->address = strdup(value);
@@ -420,6 +432,12 @@ void config_parse(int argc, char* argv[], PCONFIGURATION config) {
 #ifdef __WIIU__
   // TODO test how slow audio encryption is
   config->stream.encryptionFlags = ENCFLG_NONE;
+  // The Wii U's H.264 hardware decoder is limited to level 4.2, which
+  // supports up to 1080p30 (1920x1080 at 30fps is within the 24576
+  // macroblocks/s budget; 1080p60 exceeds it). 720p60 also fits.
+  // Default to 30fps for safety; users can set fps = 60 in
+  // moonlight.conf for 720p60 (or 1080p30) if their network and
+  // decoder can handle it.
   config->stream.fps = 30;
 #endif
 
