@@ -335,14 +335,13 @@ bool config_file_parse(char* filename, PCONFIGURATION config) {
     // truncated - none of the known config keys do. The value scan set
     // excludes the newline so trailing newlines are not captured.
     char key[1024];
-    if (sscanf(line, "%1023s = %4095[^(\n)]", key, value) == 2) {
-      // Strip trailing whitespace (spaces/tabs) from the value
-      size_t vlen = strlen(value);
-      while (vlen > 0 && (value[vlen - 1] == ' ' || value[vlen - 1] == '\t'))
-        value[--vlen] = '\0';
-    } else {
+    if (sscanf(line, "%1023s = %4095[^(\n)]", key, value) != 2) {
       continue;
     }
+    // Strip trailing whitespace (spaces/tabs) from the value
+    size_t vlen = strlen(value);
+    while (vlen > 0 && (value[vlen - 1] == ' ' || value[vlen - 1] == '\t'))
+      value[--vlen] = '\0';
 #endif
       if (strcmp(key, "address") == 0) {
         config->address = strdup(value);
@@ -358,7 +357,6 @@ bool config_file_parse(char* filename, PCONFIGURATION config) {
           }
         }
       }
-    }
   }
 
 #ifdef __WIIU__
