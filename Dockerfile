@@ -1,4 +1,7 @@
-FROM devkitpro/devkitppc:20240220
+# 20260503 ships mbedtls 2.28.8 (the classic cipher API used by PlatformCrypto.c).
+# The older 20240220 image ships mbedtls 2.28.3, which lacks the PSA crypto
+# symbols that moonlight-common-c's PSA rewrite requires.
+FROM devkitpro/devkitppc:20260503
 
 # build latest wut from source
 RUN \
