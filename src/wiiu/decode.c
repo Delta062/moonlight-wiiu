@@ -204,5 +204,14 @@ DECODER_RENDERER_CALLBACKS decoder_callbacks_wiiu = {
   .setup = wiiu_decoder_setup,
   .cleanup = wiiu_decoder_cleanup,
   .submitDecodeUnit = wiiu_decoder_submit_decode_unit,
-  .capabilities = 0,
+  // Tell the host we can gracefully handle a frame referencing data we
+  // never received, instead of it having to send a full IDR (a much
+  // bigger frame) every time a packet is dropped. This directly reduces
+  // how badly a lossy Wi-Fi link compounds on itself: fewer, cheaper
+  // recovery frames instead of one huge one right when the link is
+  // already struggling. moonlight-common-c disables this again on its
+  // own for resolutions where it's known to misbehave (see Connection.c),
+  // and the existing DR_NEED_IDR fallback in wiiu_decoder_submit_decode_unit
+  // still covers the case where the hardware decoder can't cope anyway.
+  .capabilities = CAPABILITY_REFERENCE_FRAME_INVALIDATION_AVC,
 };

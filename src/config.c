@@ -37,6 +37,8 @@ extern int autostream;
 extern ssize_t getline(char **buf, size_t *bufsiz, FILE *fp);
 
 #define MOONLIGHT_WIIU_PATH "/vol/external01/wiiu/apps/moonlight"
+#define ADDRESS_CACHE_PATH MOONLIGHT_WIIU_PATH "/address.conf"
+#define SETTINGS_CACHE_PATH MOONLIGHT_WIIU_PATH "/settings.conf"
 #endif
 
 #define MOONLIGHT_PATH "/moonlight"
@@ -357,6 +359,52 @@ bool config_file_parse(char* filename, PCONFIGURATION config) {
   return true;
 }
 
+#ifdef __WIIU__
+void config_save_address(const char* address) {
+  FILE* fd = fopen(ADDRESS_CACHE_PATH, "w");
+  if (fd == NULL) {
+    fprintf(stderr, "Can't save address to %s\n", ADDRESS_CACHE_PATH);
+    return;
+  }
+
+  fprintf(fd, "address = %s\n", address);
+  fclose(fd);
+}
+
+void config_save_settings(PCONFIGURATION config) {
+  FILE* fd = fopen(SETTINGS_CACHE_PATH, "w");
+  if (fd == NULL) {
+    fprintf(stderr, "Can't save settings to %s\n", SETTINGS_CACHE_PATH);
+    return;
+  }
+
+  write_config_int(fd, "width", config->stream.width);
+  write_config_int(fd, "height", config->stream.height);
+  write_config_int(fd, "fps", config->stream.fps);
+  write_config_int(fd, "bitrate", config->stream.bitrate);
+  write_config_int(fd, "packetsize", config->stream.packetSize);
+  write_config_bool(fd, "sops", config->sops);
+  write_config_bool(fd, "localaudio", config->localaudio);
+  write_config_bool(fd, "quitappafter", config->quitappafter);
+  write_config_bool(fd, "viewonly", config->viewonly);
+  write_config_int(fd, "rotate", config->rotate);
+  write_config_string(fd, "app", config->app);
+
+  write_config_bool(fd, "disable_gamepad", disable_gamepad);
+  write_config_bool(fd, "swap_buttons", swap_buttons);
+
+  const char* mouseModeStr = "relative";
+  if (mouse_mode == MOUSE_MODE_ABSOLUTE) {
+    mouseModeStr = "absolute";
+  } else if (mouse_mode == MOUSE_MODE_TOUCHSCREEN) {
+    mouseModeStr = "touchscreen";
+  }
+  write_config_string(fd, "mouse_mode", mouseModeStr);
+
+  fclose(fd);
+}
+#endif
+
 void config_save(char* filename, PCONFIGURATION config) {
   FILE* fd = fopen(filename, "w");
   if (fd == NULL) {
@@ -490,6 +538,19 @@ void config_parse(int argc, char* argv[], PCONFIGURATION config) {
   char* config_file = (char*) MOONLIGHT_WIIU_PATH "/moonlight.conf";
   if (config_file)
     config_file_parse(config_file, config);
+
+  // If the user hasn't set an address in moonlight.conf, fall back to
+  // whatever was last entered on-console via the keyboard UI. Missing
+  // file is not an error here -- config_file_parse just returns false.
+  if (config->address == NULL) {
+    config_file_parse((char*) ADDRESS_CACHE_PATH, config);
+  }
+
+  // Anything changed via the in-console settings UI always takes
+  // priority over moonlight.conf, so it sticks across launches without
+  // needing to hand-edit files again. moonlight.conf still acts as the
+  // one-time seed for first boot and for options not exposed in the UI.
+  config_file_parse((char*) SETTINGS_CACHE_PATH, config);
 #endif
 
   if (config->stream.bitrate == -1) {

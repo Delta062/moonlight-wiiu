@@ -15,18 +15,39 @@ enum {
   STATE_START_STREAM,
   STATE_STOP_STREAM,
   STATE_STREAMING,
+  STATE_ENTER_IP,
+  STATE_RECONNECTING,
+  STATE_SETTINGS,
 };
+
+// Automatic reconnect on transient stream failures (see _connection.c and
+// main.c's STATE_STOP_STREAM/STATE_RECONNECTING). A few short-delay retries
+// recover a dropped stream on its own instead of dumping the user back to
+// the menu every time the Wii U's Wi-Fi hiccups.
+#define AUTO_RECONNECT_MAX_ATTEMPTS 3
+#define AUTO_RECONNECT_DELAY_MS 2000
 
 #include <Limelight.h>
 #include <stdint.h>
 #include <stdbool.h>
 #include "font.h"
+#include "../config.h"
 
 #include <gx2/texture.h>
 
 extern int state;
 extern int is_error;
 extern char message_buffer[1024];
+
+extern int pending_auto_reconnect;
+extern int reconnect_attempts_remaining;
+extern uint64_t reconnect_deadline_ms;
+
+// Shared with config.c/input.c so both the settings UI and the config file
+// parser can read/write the same live values.
+extern int disable_gamepad;
+extern int swap_buttons;
+extern mouse_modes mouse_mode;
 
 #define FRAME_BUFFER 12
 
