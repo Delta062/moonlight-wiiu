@@ -47,7 +47,7 @@ INCLUDES	:=	src/wiiu \
 				third_party/libuuid \
 				third_party/uuidstr
 SOURCE_FILES	:=	
-CONTENT		:=
+CONTENT		:=	res/content
 ICON		:=	res/iconTex.png
 TV_SPLASH	:=	res/bootTvTex.png
 DRC_SPLASH	:=	res/bootDrcTex.png
