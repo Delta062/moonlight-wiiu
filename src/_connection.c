@@ -25,6 +25,24 @@
 
 #ifdef __WIIU__
 #include "wiiu/wiiu.h"
+#include <coreinit/time.h>
+
+// Whether a given termination reason is worth an automatic reconnect
+// attempt, versus one where retrying blindly won't help (or would be
+// actively wrong, e.g. reconnecting into a DRM-blocked stream).
+static int is_retryable_error(int errorCode) {
+  switch (errorCode) {
+    case ML_ERROR_GRACEFUL_TERMINATION:      // user- or host-initiated; not a failure
+    case ML_ERROR_UNEXPECTED_EARLY_TERMINATION:
+    case ML_ERROR_PROTECTED_CONTENT:
+      return 0;
+    default:
+      // Covers ML_ERROR_NO_VIDEO_TRAFFIC/NO_VIDEO_FRAME and the raw
+      // negative socket/ENet codes (e.g. -1, -5) that show up on flaky
+      // Wi-Fi -- these are exactly the transient cases worth retrying.
+      return 1;
+  }
+}
 #endif
 
 #ifdef HAVE_SDL
@@ -89,6 +107,16 @@ static void connection_terminated(int errorCode) {
       SDL_PushEvent(&event);
   #endif
 #else
+  if (errorCode != ML_ERROR_GRACEFUL_TERMINATION &&
+      is_retryable_error(errorCode) &&
+      reconnect_attempts_remaining > 0) {
+    reconnect_attempts_remaining--;
+    pending_auto_reconnect = 1;
+    reconnect_deadline_ms = (uint64_t) OSTicksToMilliseconds(OSGetTime()) + AUTO_RECONNECT_DELAY_MS;
+  }
+  else {
+    pending_auto_reconnect = 0;
+  }
   state = STATE_STOP_STREAM;
 #endif
 }
