@@ -207,7 +207,42 @@ void Font_SetColor(uint8_t r, uint8_t g, uint8_t b, uint8_t a)
     font_a = a;
 }
 
+void Font_GetColor(uint8_t* r, uint8_t* g, uint8_t* b, uint8_t* a)
+{
+    *r = font_r;
+    *g = font_g;
+    *b = font_b;
+    *a = font_a;
+}
+
 void Font_SetSize(uint32_t size)
 {
     FT_Set_Pixel_Sizes(ft_face, 0, size);
+}
+
+uint32_t Font_GetLineHeight(void)
+{
+    return ft_face->size->metrics.height >> 6;
+}
+
+uint32_t Font_GetTextWidth(const char* string)
+{
+    wchar_t *buffer = calloc(strlen(string) + 1, sizeof(wchar_t));
+    size_t num = mbstowcs(buffer, string, strlen(string));
+    if (num > 0) {
+        buffer[num] = 0;
+    } else {
+        wchar_t* tmp = buffer;
+        const char* src = string;
+        while ((*tmp++ = *src++));
+    }
+
+    int width = 0;
+    for (wchar_t* p = buffer; *p && *p != L'\n'; p++) {
+        FT_Load_Glyph(ft_face, FT_Get_Char_Index(ft_face, *p), FT_LOAD_DEFAULT);
+        width += ft_face->glyph->advance.x >> 6;
+    }
+
+    free(buffer);
+    return (uint32_t) width;
 }

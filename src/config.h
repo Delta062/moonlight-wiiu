@@ -17,6 +17,8 @@
  * along with Moonlight; if not, see <http://www.gnu.org/licenses/>.
  */
 
+#pragma once
+
 #include <Limelight.h>
 
 #include <stdbool.h>
@@ -62,3 +64,15 @@ extern bool inputAdded;
 
 bool config_file_parse(char* filename, PCONFIGURATION config);
 void config_parse(int argc, char* argv[], PCONFIGURATION config);
+
+#ifdef __WIIU__
+// Persists the given address to a small dedicated file on the SD card
+// (separate from moonlight.conf) so it survives across launches even if
+// the user never touches moonlight.conf at all.
+void config_save_address(const char* address);
+
+// Persists every setting exposed by the in-console settings UI to a
+// dedicated file, loaded (and given priority over moonlight.conf) on
+// every subsequent launch. See config_parse().
+void config_save_settings(PCONFIGURATION config);
+#endif

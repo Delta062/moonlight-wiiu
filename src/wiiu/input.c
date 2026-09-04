@@ -13,7 +13,12 @@
 #define millis() OSTicksToMilliseconds(OSGetTime())
 
 int disable_gamepad = 0;
-int swap_buttons = 0;
+// Split from a single combined swap_buttons flag -- swapping A/B
+// (matching Xbox's bottom-face-button convention) and swapping X/Y
+// are independent preferences; someone might want one without the
+// other, and the old single toggle couldn't express that.
+int swap_ab = 0;
+int swap_xy = 0;
 mouse_modes mouse_mode = MOUSE_MODE_RELATIVE;
 
 static char lastTouched = 0;
@@ -129,15 +134,19 @@ void wiiu_input_update(void) {
     uint32_t btns = vpad.hold;
     short buttonFlags = 0;
 #define CHECKBTN(v, f) if (btns & v) buttonFlags |= f;
-    if (swap_buttons) {
+    if (swap_ab) {
       CHECKBTN(VPAD_BUTTON_A,       B_FLAG);
       CHECKBTN(VPAD_BUTTON_B,       A_FLAG);
-      CHECKBTN(VPAD_BUTTON_X,       Y_FLAG);
-      CHECKBTN(VPAD_BUTTON_Y,       X_FLAG);
     }
     else {
       CHECKBTN(VPAD_BUTTON_A,       A_FLAG);
       CHECKBTN(VPAD_BUTTON_B,       B_FLAG);
+    }
+    if (swap_xy) {
+      CHECKBTN(VPAD_BUTTON_X,       Y_FLAG);
+      CHECKBTN(VPAD_BUTTON_Y,       X_FLAG);
+    }
+    else {
       CHECKBTN(VPAD_BUTTON_X,       X_FLAG);
       CHECKBTN(VPAD_BUTTON_Y,       Y_FLAG);
     }
@@ -182,15 +191,19 @@ void wiiu_input_update(void) {
         uint32_t btns = kpad_data.pro.hold;
         short buttonFlags = 0;
 #define CHECKBTN(v, f) if (btns & v) buttonFlags |= f;
-        if (swap_buttons) {
+        if (swap_ab) {
           CHECKBTN(WPAD_PRO_BUTTON_A,       B_FLAG);
           CHECKBTN(WPAD_PRO_BUTTON_B,       A_FLAG);
-          CHECKBTN(WPAD_PRO_BUTTON_X,       Y_FLAG);
-          CHECKBTN(WPAD_PRO_BUTTON_Y,       X_FLAG);
         }
         else {
           CHECKBTN(WPAD_PRO_BUTTON_A,       A_FLAG);
           CHECKBTN(WPAD_PRO_BUTTON_B,       B_FLAG);
+        }
+        if (swap_xy) {
+          CHECKBTN(WPAD_PRO_BUTTON_X,       Y_FLAG);
+          CHECKBTN(WPAD_PRO_BUTTON_Y,       X_FLAG);
+        }
+        else {
           CHECKBTN(WPAD_PRO_BUTTON_X,       X_FLAG);
           CHECKBTN(WPAD_PRO_BUTTON_Y,       Y_FLAG);
         }
@@ -226,15 +239,19 @@ void wiiu_input_update(void) {
         uint32_t btns = kpad_data.classic.hold;
         short buttonFlags = 0;
 #define CHECKBTN(v, f) if (btns & v) buttonFlags |= f;
-        if (swap_buttons) {
+        if (swap_ab) {
           CHECKBTN(WPAD_CLASSIC_BUTTON_A,       B_FLAG);
           CHECKBTN(WPAD_CLASSIC_BUTTON_B,       A_FLAG);
-          CHECKBTN(WPAD_CLASSIC_BUTTON_X,       Y_FLAG);
-          CHECKBTN(WPAD_CLASSIC_BUTTON_Y,       X_FLAG);
         }
         else {
           CHECKBTN(WPAD_CLASSIC_BUTTON_A,       A_FLAG);
           CHECKBTN(WPAD_CLASSIC_BUTTON_B,       B_FLAG);
+        }
+        if (swap_xy) {
+          CHECKBTN(WPAD_CLASSIC_BUTTON_X,       Y_FLAG);
+          CHECKBTN(WPAD_CLASSIC_BUTTON_Y,       X_FLAG);
+        }
+        else {
           CHECKBTN(WPAD_CLASSIC_BUTTON_X,       X_FLAG);
           CHECKBTN(WPAD_CLASSIC_BUTTON_Y,       Y_FLAG);
         }
@@ -351,6 +368,24 @@ uint32_t wiiu_input_buttons_triggered(void)
         // meh we can't really map a wiimote to gamepad
       }
     }
+  }
+
+  // Apply the same A/B and X/Y swaps to menu navigation that streaming
+  // already applies to gameplay input -- otherwise, with either swap
+  // on, the physical buttons would mean one thing in the menus and the
+  // opposite thing in-game. Independent swaps mirror the independent
+  // settings (see draw_swap_warning/SETTING_SWAP_AB/SETTING_SWAP_XY).
+  if (swap_ab) {
+    uint32_t remapped = btns & ~(VPAD_BUTTON_A | VPAD_BUTTON_B);
+    if (btns & VPAD_BUTTON_A) remapped |= VPAD_BUTTON_B;
+    if (btns & VPAD_BUTTON_B) remapped |= VPAD_BUTTON_A;
+    btns = remapped;
+  }
+  if (swap_xy) {
+    uint32_t remapped = btns & ~(VPAD_BUTTON_X | VPAD_BUTTON_Y);
+    if (btns & VPAD_BUTTON_X) remapped |= VPAD_BUTTON_Y;
+    if (btns & VPAD_BUTTON_Y) remapped |= VPAD_BUTTON_X;
+    btns = remapped;
   }
 
   return btns;

@@ -30,13 +30,16 @@
 
 #ifdef __WIIU__
 extern int disable_gamepad;
-extern int swap_buttons;
+extern int swap_ab;
+extern int swap_xy;
 extern mouse_modes mouse_mode;
 extern int autostream;
 
 extern ssize_t getline(char **buf, size_t *bufsiz, FILE *fp);
 
 #define MOONLIGHT_WIIU_PATH "/vol/external01/wiiu/apps/moonlight"
+#define ADDRESS_CACHE_PATH MOONLIGHT_WIIU_PATH "/address.conf"
+#define SETTINGS_CACHE_PATH MOONLIGHT_WIIU_PATH "/settings.conf"
 #endif
 
 #define MOONLIGHT_PATH "/moonlight"
@@ -81,9 +84,10 @@ static struct option long_options[] = {
   {"debug", no_argument, NULL, 'Z'},
 #ifdef __WIIU__
   {"disable_gamepad", no_argument, NULL, 'A'},
-  {"swap_buttons", no_argument, NULL, 'B'},
+  {"swap_ab", no_argument, NULL, 'B'},
   {"autostream", no_argument, NULL, 'C'},
   {"mouse_mode", required_argument, NULL, 'D'},
+  {"swap_xy", no_argument, NULL, 'E'},
 #endif
   {"nomouseemulation", no_argument, NULL, '4'},
   {"pin", required_argument, NULL, '5'},
@@ -269,7 +273,7 @@ static void parse_argument(int c, char* value, PCONFIGURATION config) {
     disable_gamepad = true;
     break;
   case 'B':
-    swap_buttons = true;
+    swap_ab = true;
     break;
   case 'C':
     autostream = true;
@@ -281,6 +285,9 @@ static void parse_argument(int c, char* value, PCONFIGURATION config) {
       mouse_mode = MOUSE_MODE_ABSOLUTE;
     else if (strcasecmp(value, "touchscreen") == 0)
       mouse_mode = MOUSE_MODE_TOUCHSCREEN;
+    break;
+  case 'E':
+    swap_xy = true;
     break;
 #endif
   case '4':
@@ -356,6 +363,53 @@ bool config_file_parse(char* filename, PCONFIGURATION config) {
   fclose(fd);
   return true;
 }
+
+#ifdef __WIIU__
+void config_save_address(const char* address) {
+  FILE* fd = fopen(ADDRESS_CACHE_PATH, "w");
+  if (fd == NULL) {
+    fprintf(stderr, "Can't save address to %s\n", ADDRESS_CACHE_PATH);
+    return;
+  }
+
+  fprintf(fd, "address = %s\n", address);
+  fclose(fd);
+}
+
+void config_save_settings(PCONFIGURATION config) {
+  FILE* fd = fopen(SETTINGS_CACHE_PATH, "w");
+  if (fd == NULL) {
+    fprintf(stderr, "Can't save settings to %s\n", SETTINGS_CACHE_PATH);
+    return;
+  }
+
+  write_config_int(fd, "width", config->stream.width);
+  write_config_int(fd, "height", config->stream.height);
+  write_config_int(fd, "fps", config->stream.fps);
+  write_config_int(fd, "bitrate", config->stream.bitrate);
+  write_config_int(fd, "packetsize", config->stream.packetSize);
+  write_config_bool(fd, "sops", config->sops);
+  write_config_bool(fd, "localaudio", config->localaudio);
+  write_config_bool(fd, "quitappafter", config->quitappafter);
+  write_config_bool(fd, "viewonly", config->viewonly);
+  write_config_int(fd, "rotate", config->rotate);
+  write_config_string(fd, "app", config->app);
+
+  write_config_bool(fd, "disable_gamepad", disable_gamepad);
+  write_config_bool(fd, "swap_ab", swap_ab);
+  write_config_bool(fd, "swap_xy", swap_xy);
+
+  const char* mouseModeStr = "relative";
+  if (mouse_mode == MOUSE_MODE_ABSOLUTE) {
+    mouseModeStr = "absolute";
+  } else if (mouse_mode == MOUSE_MODE_TOUCHSCREEN) {
+    mouseModeStr = "touchscreen";
+  }
+  write_config_string(fd, "mouse_mode", mouseModeStr);
+
+  fclose(fd);
+}
+#endif
 
 void config_save(char* filename, PCONFIGURATION config) {
   FILE* fd = fopen(filename, "w");
@@ -490,6 +544,19 @@ void config_parse(int argc, char* argv[], PCONFIGURATION config) {
   char* config_file = (char*) MOONLIGHT_WIIU_PATH "/moonlight.conf";
   if (config_file)
     config_file_parse(config_file, config);
+
+  // If the user hasn't set an address in moonlight.conf, fall back to
+  // whatever was last entered on-console via the keyboard UI. Missing
+  // file is not an error here -- config_file_parse just returns false.
+  if (config->address == NULL) {
+    config_file_parse((char*) ADDRESS_CACHE_PATH, config);
+  }
+
+  // Anything changed via the in-console settings UI always takes
+  // priority over moonlight.conf, so it sticks across launches without
+  // needing to hand-edit files again. moonlight.conf still acts as the
+  // one-time seed for first boot and for options not exposed in the UI.
+  config_file_parse((char*) SETTINGS_CACHE_PATH, config);
 #endif
 
   if (config->stream.bitrate == -1) {

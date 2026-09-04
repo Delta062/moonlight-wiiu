@@ -32,7 +32,8 @@ SOURCES		:=	src \
 				src/wiiu \
 				libgamestream \
 				third_party/moonlight-common-c/src \
-				third_party/moonlight-common-c/reedsolomon \
+				third_party/moonlight-common-c/nanors \
+				third_party/moonlight-common-c/nanors/deps/obl \
 				third_party/moonlight-common-c/enet \
 				third_party/h264bitstream \
 				third_party/libuuid \
@@ -41,13 +42,14 @@ DATA		:=	data
 INCLUDES	:=	src/wiiu \
 				libgamestream \
 				third_party/moonlight-common-c/src \
-				third_party/moonlight-common-c/reedsolomon \
+				third_party/moonlight-common-c/nanors \
+				third_party/moonlight-common-c/nanors/deps/obl \
 				third_party/moonlight-common-c/enet/include \
 				third_party/h264bitstream \
 				third_party/libuuid \
 				third_party/uuidstr
 SOURCE_FILES	:=	
-CONTENT		:=
+CONTENT		:=	res/content
 ICON		:=	res/iconTex.png
 TV_SPLASH	:=	res/bootTvTex.png
 DRC_SPLASH	:=	res/bootDrcTex.png
@@ -59,6 +61,11 @@ CFLAGS	:=	-O3 -ffunction-sections -fdata-sections \
 			$(MACHDEP)
 
 CFLAGS	+=	$(INCLUDE) -D__WIIU__ -D__WUT__ -DBIGENDIAN -DUSE_MBEDTLS
+# Phase A: PlatformCrypto.c/.h are the OLD (046c231) implementation, which
+# keys off USE_MBEDTLS (MbedTLS entropy/ctr_drbg for RNG + OpenSSL EVP for
+# AES-GCM/CBC). The new common-c's PSA-based PlatformCrypto needs MbedTLS 3.x,
+# which the Wii U toolchain (2.28.3) lacks, so we keep the old crypto path.
+# Phase B will build a modern MbedTLS and restore the PSA-based PlatformCrypto.
 
 CXXFLAGS	:= $(CFLAGS)
 
